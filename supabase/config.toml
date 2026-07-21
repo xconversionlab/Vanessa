@@ -1,0 +1,22 @@
+# Minimal Supabase CLI config for local development against this schema.
+# Not required for the hosted (production) project, which is configured
+# through the Supabase Dashboard instead. Added for contributors who want
+# to run `supabase start` locally to test migrations before pushing.
+project_id = "vanessa"
+
+[db]
+port = 54322
+major_version = 16
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "embeddings"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+[studio]
+enabled = true
+port = 54323

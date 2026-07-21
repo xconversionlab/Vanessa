@@ -1,0 +1,10 @@
+-- Module 2 seed data.
+--
+-- Vanessa is a single-user tool in Phase 1 — there is no meaningful
+-- cross-user fixture data to seed, and seeding fake companies/contacts
+-- into a real user's account would violate the "never invent data" rule
+-- (Master Spec Section 17.4). This file intentionally contains no INSERTs.
+--
+-- Local development: after `supabase start`, sign up through the app's
+-- own /signup flow to create your auth.users row, then use the app (or
+-- Module 5's lead import, once built) to populate real data.
