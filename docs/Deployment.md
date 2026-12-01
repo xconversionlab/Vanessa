@@ -46,9 +46,11 @@ Component fails at build time rather than shipping a key to the browser.
    `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, plus optional
    `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET`, and
    `CRON_SECRET` for outbound email queue and webhooks.
-4. `vercel.json` configures `/api/cron/process-email-queue` every 5
-   minutes (`*/5 * * * *`). Confirm your Vercel plan supports that cron
-   interval or adjust the schedule in `vercel.json`.
+4. `vercel.json` configures `/api/cron/process-email-queue` once daily
+   at 03:00 UTC (08:30 India Standard Time), using `0 3 * * *` so it is
+   compatible with Vercel Hobby's once-per-day cron limit. The Emails
+   page also provides a manual **Send queued now** action for immediate
+   processing between scheduled runs.
 5. Deploy and verify `GET /api/health` returns `200` with `status: "ok"`.
    Opening `/` loads `/dashboard` directly without any login screen.
 
