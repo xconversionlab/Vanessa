@@ -299,7 +299,7 @@ priority objects before anything persists.
 | Route | Purpose | Auth |
 |---|---|---|
 | `POST /api/webhooks/resend` | Resend delivery/open/click/bounce/etc. events | Svix signature verification (no user session — this is the one legitimately unauthenticated route in the app) |
-| `GET /api/cron/process-email-queue` | Vercel Cron trigger, processes every user's pending queue (5-minute schedule, `vercel.json`) | `CRON_SECRET` bearer token |
+| `GET /api/cron/process-email-queue` | Vercel Cron trigger, processes every user's pending queue (daily at 03:00 UTC / 08:30 IST on Hobby, `vercel.json`) | `CRON_SECRET` bearer token |
 
 Both use `createAdminClient()` (service role, bypasses RLS) — the only
 two places in the codebase that do, per `admin.ts`'s own documented
@@ -342,7 +342,10 @@ Visiting `/`, `/unlock`, `/login`, `/signup`, or `/callback` redirects cleanly t
 - **Purpose**: processes every user's pending `email_queue` rows —
   claims atomically, sends via the provider abstraction, updates status,
   schedules retries with exponential backoff, or dead-letters after
-  `max_attempts`. Scheduled every 5 minutes (`vercel.json`).
+  `max_attempts`. Scheduled once daily at 03:00 UTC (08:30 IST) on
+  Vercel Hobby (`vercel.json`). The Emails page also exposes
+  `runEmailQueue()` through its manual **Send queued now** action for
+  immediate processing between scheduled runs.
 - **Auth**: `Authorization: Bearer <CRON_SECRET>` header.
 - **Validation**: none beyond the secret check (no body).
 - **Response**: `200` with per-user processing results; `401` if the
