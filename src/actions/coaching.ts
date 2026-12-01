@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import {
   coachingGoalSchema,
   coachingSearchSchema,
@@ -109,13 +110,11 @@ async function fetchReports(
 }
 
 export async function getCoachingDashboard(): Promise<ActionResult<CoachingDashboardStats>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const reports = await fetchReports(supabase, user.id);
   const totalCallsCoached = reports.length;
@@ -165,13 +164,11 @@ export async function getCoachingHistory(
     return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const f = parsed.data;
 
@@ -246,13 +243,11 @@ export async function getCoachingDetail(
     return fail("Invalid interaction id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const reports = await fetchReports(supabase, user.id, [parsedId.data]);
   const report = reports[0];
@@ -308,13 +303,11 @@ export async function getCoachingDetail(
 export async function getCoachingProgress(
   granularity: "week" | "month"
 ): Promise<ActionResult<PeriodProgress[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const reports = await fetchReports(supabase, user.id);
   const trendPoints = buildTrendPoints(reports.map((r) => ({
@@ -330,13 +323,11 @@ export async function getCoachingProgress(
 // ── Goals ──────────────────────────────────────────────────────────
 
 export async function listCoachingGoals(): Promise<ActionResult<CoachingGoal[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("coaching_goals")
@@ -356,13 +347,11 @@ export async function createCoachingGoal(input: unknown): Promise<ActionResult<C
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: goal, error } = await supabase
     .from("coaching_goals")
@@ -394,13 +383,11 @@ export async function updateCoachingGoalStatus(
     return fail("Invalid goal id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const update: CoachingGoalUpdate = { status };
   if (status === "achieved") {

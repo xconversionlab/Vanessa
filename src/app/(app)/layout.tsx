@@ -1,38 +1,45 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { CommandPalette } from "@/components/search/command-palette";
 
 /**
- * Shell for every authenticated route. Auth is enforced twice by design:
- * middleware.ts redirects unauthenticated requests before they render
- * anything (fast path), and this layout re-checks server-side so a route
- * is never rendered without a verified user even if middleware's matcher
- * is ever mis-scoped (defense in depth — Section 9.2).
+ * Shell for every CRM route. Verifies the server-side single-owner
+ * Supabase session so RLS (`auth.uid() = user_id`) stays enforced on every
+ * query while opening directly to the workspace without a login screen.
  */
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireAuthenticatedUser();
 
-  if (!user) {
-    redirect("/login");
+  if (!auth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+        <div className="w-full max-w-md rounded-[12px] border border-border bg-surface p-6 text-center shadow-lg">
+          <h1 className="text-lg font-bold text-text-primary">
+            Supabase configuration required
+          </h1>
+          <p className="mt-2 text-sm text-text-secondary">
+            Vanessa could not establish your single-owner workspace session. Check
+            that <code className="font-mono text-xs text-text-primary">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
+            <code className="font-mono text-xs text-text-primary">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and{" "}
+            <code className="font-mono text-xs text-text-primary">SUPABASE_SERVICE_ROLE_KEY</code>{" "}
+            are set in your server environment.
+          </p>
+        </div>
+      </div>
+    );
   }
-
-  const fullName = (user.user_metadata?.full_name as string | undefined) ?? null;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <AppSidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <AppHeader userEmail={user.email ?? ""} fullName={fullName} />
+        <AppHeader />
         <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
       </div>
       <MobileNav />

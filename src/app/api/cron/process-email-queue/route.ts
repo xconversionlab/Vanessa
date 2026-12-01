@@ -1,21 +1,20 @@
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processEmailQueue } from "@/lib/email/queue";
 
+function isValidCronAuthorization(authHeader: string | null, cronSecret: string): boolean {
+  if (!authHeader) return false;
+  const expected = `Bearer ${cronSecret}`;
+  const a = createHash("sha256").update(authHeader).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 /**
  * Vercel Cron endpoint (Module 8) — processes every user's pending
- * email queue on a schedule (see vercel.json). Uses the admin client
- * deliberately: a cron invocation has no request-bound user session,
- * so it iterates every user with pending queue rows and processes each
- * one's queue scoped to that user's own rows — RLS is bypassed at the
- * connection level (admin client) but re-enforced in application logic
- * by processing one user_id at a time, never a cross-user batch query.
- *
- * Security: verified via CRON_SECRET (Vercel Cron sends this as a
- * bearer token automatically when configured) — a request without it
- * is rejected before any database access, same discipline as the
- * webhook handler's signature check.
+ * email queue on a schedule (see vercel.json).
  */
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -25,7 +24,7 @@ export async function GET(request: Request) {
     console.error("CRON_SECRET is not configured");
     return NextResponse.json({ error: "Cron not configured" }, { status: 500 });
   }
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  if (!isValidCronAuthorization(authHeader, cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -38,6 +37,7 @@ export async function GET(request: Request) {
     .lte("next_attempt_at", new Date().toISOString());
 
   if (error) {
+    console.error("Cron queue query failed", { code: error.code });
     return NextResponse.json({ error: "Couldn't query the queue" }, { status: 500 });
   }
 
@@ -48,7 +48,9 @@ export async function GET(request: Request) {
     try {
       results[userId] = await processEmailQueue(supabase, userId);
     } catch (err) {
-      results[userId] = { error: err instanceof Error ? err.message : String(err) };
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Cron queue processing failed for user", { message });
+      results[userId] = { error: message };
     }
   }
 

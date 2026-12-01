@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { executeAgent } from "@/lib/ai/agent";
 import { buildDailyBriefPrompt } from "@/lib/ai/prompts/daily-brief";
 import { dailyBriefResultSchema, type DailyBriefResult } from "@/lib/ai/schemas/daily-brief";
@@ -25,13 +26,11 @@ function todayDateString(): string {
 }
 
 export async function getTodaysBrief(): Promise<ActionResult<DailyBrief | null>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("daily_briefs")
@@ -47,13 +46,11 @@ export async function getTodaysBrief(): Promise<ActionResult<DailyBrief | null>>
 }
 
 export async function generateDailyBrief(): Promise<ActionResult<DailyBrief>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   // Reuse Command Center + Lead Intelligence — not duplicated queries.
   const [commandCenterResult, leadsResult, statsData] = await Promise.all([

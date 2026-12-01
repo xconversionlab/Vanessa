@@ -38,9 +38,9 @@ the engineering foundation ahead of implementation.
   surfaced to the UI behind a "view raw response" affordance so nothing
   is lost, only unstructured.
 - **Retry strategy**: rate-limit / transient network errors get up to 3
-  retries with exponential backoff (1s, 2s, 4s). Content-filter refusals
-  (unlikely for this domain) are not retried against Claude — they fall
-  back to Grok once, then surface as an error.
+  retries with exponential backoff (1s, 2s, 4s). Non-retryable errors
+  (invalid API key, permission denied, content policy) surface
+  immediately as an error.
 
 ## Agent 1 — Lead Research Agent
 

@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { parseCsv, MAX_IMPORT_FILE_SIZE_BYTES } from "@/lib/csv/parse";
 import {
   columnMappingSchema,
@@ -28,13 +28,11 @@ import type {
  */
 
 export async function parseImportFile(formData: FormData): Promise<ActionResult<ParseImportResult>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
@@ -117,13 +115,11 @@ export async function parseImportFile(formData: FormData): Promise<ActionResult<
 }
 
 export async function getPendingImports(): Promise<ActionResult<LeadImport[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("lead_imports")
@@ -154,13 +150,11 @@ export async function executeImport(
   }
   const mapping = parsedMapping.data;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: importRow, error: fetchError } = await supabase
     .from("lead_imports")
@@ -305,13 +299,11 @@ export async function rollbackImport(importId: string): Promise<ActionResult<{ r
     return fail("Invalid import id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase } = auth;
 
   const { data, error } = await supabase
     .from("companies")

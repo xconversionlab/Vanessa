@@ -5,18 +5,15 @@ import type { Database } from "@/types/database";
 /**
  * Service-role Supabase client. Bypasses RLS entirely.
  * SERVER-ONLY — the `server-only` import above makes any accidental client
- * bundle reference a build-time error (Section 17.9: secrets never in a
- * file importable by a Client Component).
+ * bundle reference a build-time error.
  *
  * Use ONLY for:
- *  - Vercel Cron routes (src/app/api/cron/*) that operate across a user's
- *    data on their behalf on a schedule, where there is no request-bound
- *    auth session to use instead.
- *  - Webhook handlers (src/app/api/webhooks/*) verifying a third-party
- *    signature rather than a user session (Resend, n8n).
- *
- * Every other read/write goes through server.ts so RLS stays the
- * enforcement boundary, per Section 9.2.
+ *  - Server-side single-owner workspace session resolution (`src/lib/auth/owner.ts`)
+ *    so Server Actions and Server Components continue enforcing RLS (`auth.uid()`).
+ *  - Vercel Cron routes (`src/app/api/cron/*`) that process queued jobs on a
+ *    schedule without a request-bound user session.
+ *  - Webhook handlers (`src/app/api/webhooks/*`) verifying third-party
+ *    cryptographic signatures (Resend / Svix).
  */
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -24,8 +21,7 @@ export function createAdminClient() {
 
   if (!url || !serviceRoleKey) {
     throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. " +
-        "This client must only be constructed in a server-only context."
+      "Supabase admin environment variables (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) are not configured."
     );
   }
 

@@ -29,6 +29,7 @@ export interface SearchResult {
   resultSubtitle: string | null;
   resultSnippet: string | null;
   relevance: number;
+  href?: string;
 }
 
 export interface GroupedSearchResults {

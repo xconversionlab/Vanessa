@@ -53,11 +53,22 @@ export interface ClaudeCallResult {
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+const MAX_SYSTEM_CHARS = 50_000;
+const MAX_USER_MESSAGE_CHARS = 200_000;
 const DEFAULT_RETRY: RetryConfig = {
   maxRetries: 3,
   baseDelayMs: 1000,
   maxDelayMs: 8000,
 };
+
+function validatePayloadBounds(params: ClaudeCallParams) {
+  if (params.system.length > MAX_SYSTEM_CHARS) {
+    throw new Error(`AI system prompt exceeds maximum allowed length (${MAX_SYSTEM_CHARS} characters).`);
+  }
+  if (params.userMessage.length > MAX_USER_MESSAGE_CHARS) {
+    throw new Error(`AI input exceeds maximum allowed length (${MAX_USER_MESSAGE_CHARS} characters).`);
+  }
+}
 
 /** Builds the request config shared by both call paths. In
  * `@google/genai` the system prompt, sampling parameters, abort signal
@@ -85,6 +96,7 @@ export async function callClaude(
   retryConfig: RetryConfig = DEFAULT_RETRY
 ): Promise<ClaudeCallResult> {
   const ai = getClient();
+  validatePayloadBounds(params);
   const timeoutMs = params.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   let lastError: Error | null = null;
@@ -160,6 +172,7 @@ export async function* streamClaude(
   | { type: "done"; result: ClaudeCallResult }
 > {
   const ai = getClient();
+  validatePayloadBounds(params);
   const timeoutMs = params.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   const controller = new AbortController();

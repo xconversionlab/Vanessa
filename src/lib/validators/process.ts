@@ -1,8 +1,20 @@
 import { z } from "zod";
 
+export const MAX_TRANSCRIPT_CHARS = 100_000;
+export const MAX_SUMMARY_CHARS = 20_000;
+
 export const processCallSchema = z.object({
-  transcript: z.string().trim().min(10, "Transcript must be at least 10 characters"),
-  summary: z.string().trim().optional().default(""),
+  transcript: z
+    .string()
+    .trim()
+    .min(10, "Transcript must be at least 10 characters")
+    .max(MAX_TRANSCRIPT_CHARS, `Transcript is too long (max ${MAX_TRANSCRIPT_CHARS.toLocaleString()} characters)`),
+  summary: z
+    .string()
+    .trim()
+    .max(MAX_SUMMARY_CHARS, `Summary is too long (max ${MAX_SUMMARY_CHARS.toLocaleString()} characters)`)
+    .optional()
+    .default(""),
   company_id: z.string().uuid("Select a company"),
   contact_id: z.string().uuid().nullable().optional(),
   channel: z

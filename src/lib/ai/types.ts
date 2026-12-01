@@ -8,7 +8,7 @@
 /** "anthropic" is retained for historical ai_requests rows written
  * before the Gemini migration (DL-031) — never remove it; the audit
  * trail is append-only and old rows must stay interpretable. */
-export type AIProvider = "google" | "anthropic" | "grok";
+export type AIProvider = "google" | "anthropic";
 
 export type AIRequestStatus =
   | "pending"

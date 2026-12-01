@@ -29,13 +29,14 @@ function resultHref(type: string, id: string): string {
     case "coaching":
       return `/coaching/${id}`;
     case "promise":
-    case "follow_up":
     case "fact_change":
-      return "#";
+      return "/relationships";
+    case "follow_up":
+      return "/dashboard";
     case "email":
       return "/emails";
     default:
-      return "#";
+      return "/dashboard";
   }
 }
 
@@ -103,7 +104,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[10vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh]"
       onClick={() => setIsOpen(false)}
       role="dialog"
       aria-modal="true"
@@ -155,7 +156,7 @@ export function CommandPalette() {
               {group.results.slice(0, 5).map((r) => (
                 <button
                   key={r.resultId}
-                  onClick={() => navigate(resultHref(group.type, r.resultId))}
+                  onClick={() => navigate(r.href ?? resultHref(group.type, r.resultId))}
                   className="flex w-full flex-col items-start rounded-[8px] px-3 py-2 text-left hover:bg-surface-elevated"
                 >
                   <span className="text-sm text-text-primary">{r.resultTitle}</span>

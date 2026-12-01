@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { processCallSchema, interactionIdSchema } from "@/lib/validators/process";
 import { processCallPipeline, ProcessingError } from "@/lib/process/universal-processor";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
@@ -28,13 +28,11 @@ export async function processCall(input: unknown): Promise<ActionResult<ProcessC
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   try {
     const result = await processCallPipeline(supabase, user.id, parsed.data);
@@ -65,13 +63,11 @@ export async function approveCompanyUpdates(
     return fail("Invalid interaction id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: interaction, error: fetchError } = await supabase
     .from("interactions")
@@ -179,13 +175,11 @@ export async function approveContactUpdates(
     return fail("Invalid interaction id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: interaction, error: fetchError } = await supabase
     .from("interactions")
@@ -289,13 +283,11 @@ export async function resolveEntities(
     return fail("Paste a transcript first", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const hints = extractHints(`${transcript}\n${summary ?? ""}`);
 

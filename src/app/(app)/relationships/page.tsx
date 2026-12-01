@@ -2,36 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { getMemoryInsights } from "@/actions/memory";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { MemoryInsights } from "@/components/memory/memory-insights";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Relationships — Vanessa" };
 
 export default async function RelationshipsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return null;
+  }
+  const { supabase, user } = auth;
 
   const [insightsResult, companiesResult] = await Promise.all([
     getMemoryInsights(),
-    user
-      ? supabase
-          .from("companies")
-          .select("id, name, ai_relationship_score")
-          .eq("user_id", user.id)
-          .eq("is_active", true)
-          .order("updated_at", { ascending: false })
-          .limit(20)
-      : Promise.resolve({ data: [] as { id: string; name: string; ai_relationship_score: number | null }[] }),
+    supabase
+      .from("companies")
+      .select("id, name, ai_relationship_score")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("updated_at", { ascending: false })
+      .limit(20),
   ]);
 
   const companies = companiesResult.data ?? [];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-text-primary">Relationships</h1>
         <Link href="/relationships/search">
           <Button size="sm" variant="secondary">

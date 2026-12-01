@@ -71,28 +71,36 @@ export function EmailList({ emails }: { emails: Email[] }) {
 function EmailRow({ email }: { email: Email }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function handleCancel(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    setError(null);
     startTransition(async () => {
       const result = await cancelQueuedEmail(email.id);
-      if (result.success) router.refresh();
+      if (result.success) {
+        router.refresh();
+      } else {
+        setError(result.error);
+      }
     });
   }
 
-  return (
-    <Link
-      href={email.company_id ? `/companies/${email.company_id}` : "#"}
-      className="flex items-center justify-between rounded-[8px] border border-border bg-surface p-4 hover:border-accent-primary/50"
-    >
-      <div>
-        <p className="font-medium text-text-primary">{email.subject ?? "(no subject)"}</p>
-        <p className="text-sm text-text-secondary">
+  const content = (
+    <>
+      <div className="min-w-0">
+        <p className="truncate font-medium text-text-primary">{email.subject ?? "(no subject)"}</p>
+        <p className="truncate text-sm text-text-secondary">
           {email.to_name ?? email.to_email} · {new Date(email.created_at).toLocaleDateString()}
         </p>
+        {error && (
+          <p className="mt-1 text-xs text-danger" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", STATUS_TONE[email.status] ?? STATUS_TONE.draft)}>
           {EMAIL_STATUS_LABELS[email.status] ?? email.status}
         </span>
@@ -102,12 +110,30 @@ function EmailRow({ email }: { email: Email }) {
             onClick={handleCancel}
             disabled={isPending}
             title="Cancel this queued email"
-            className="rounded p-1 text-text-secondary hover:bg-danger/10 hover:text-danger"
+            aria-label="Cancel this queued email"
+            className="rounded p-1 text-text-secondary hover:bg-danger/10 hover:text-danger disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
-    </Link>
+    </>
+  );
+
+  if (email.company_id) {
+    return (
+      <Link
+        href={`/companies/${email.company_id}`}
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-surface p-4 hover:border-accent-primary/50"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-border bg-surface p-4">
+      {content}
+    </div>
   );
 }

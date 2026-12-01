@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, processed: false, reason: "no matching email" });
   }
 
-  await supabase.from("email_events").insert({
+  const { error: eventError } = await supabase.from("email_events").insert({
     user_id: email.user_id,
     email_id: email.id,
     event_type: parsed.eventType,
@@ -81,9 +81,21 @@ export async function POST(request: Request) {
     occurred_at: parsed.occurredAt,
   });
 
+  if (eventError) {
+    console.error("Failed to record email webhook event", { code: eventError.code });
+    return NextResponse.json({ error: "Database write failed" }, { status: 500 });
+  }
+
   const statusUpdate = mapEventToEmailUpdate(parsed.eventType, parsed.occurredAt);
   if (statusUpdate) {
-    await supabase.from("emails").update(statusUpdate).eq("id", email.id);
+    const { error: updateError } = await supabase
+      .from("emails")
+      .update(statusUpdate)
+      .eq("id", email.id);
+    if (updateError) {
+      console.error("Failed to update email status from webhook", { code: updateError.code });
+      return NextResponse.json({ error: "Database update failed" }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ received: true, processed: true });

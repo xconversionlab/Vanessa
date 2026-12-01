@@ -17,11 +17,11 @@ updates this file in the same delivery, not later.
 │  Row-Level Security │ Realtime │ Cron (pg_cron, Phase 2)    │
 ├─────────────────────────────────────────────────────────────┤
 │                     AI LAYER                                │
-│  Claude API (primary) │ Grok API (secondary/research)       │
+│  Google Gemini API (@google/genai)                          │
 │  Structured Output │ Embeddings │ Agent Orchestration        │
 ├─────────────────────────────────────────────────────────────┤
-│                     AUTOMATION LAYER (Phase 2+)              │
-│  n8n (Railway) │ Webhooks │ Scheduled Jobs │ Email (Resend) │
+│                     EMAIL LAYER                             │
+│  Resend (transactional email, queue & webhooks)             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -54,9 +54,9 @@ Source: Master Spec Section 2. Nothing here has changed since v1.1.0.
               ┌─────────────┘       └─────────────┐
               ▼                                    ▼
    ┌─────────────────────┐              ┌─────────────────────┐
-   │      Supabase        │              │   AI Providers      │
-   │  Postgres + pgvector │              │  Claude API (Sonnet) │
-   │  Auth · Storage      │              │  Grok API (research)│
+   │      Supabase        │              │   AI Provider       │
+   │  Postgres + pgvector │              │  Google Gemini API  │
+   │  Auth · Storage      │              │  (@google/genai)    │
    │  RLS on every table  │              └─────────────────────┘
    └─────────────────────┘
               ▲
@@ -232,7 +232,7 @@ Stage 2 — Context Builder
   XML-context formatting.
 
 Stage 3 — AI Execution (via Module 6's executeAgent() — no direct
-  Claude/Grok calls, ever)
+  Gemini SDK calls outside src/lib/ai/)
   3a. Call Analysis (Call Processing Agent) — required, blocking.
       Extracts CRM notes, pain points, buying signals, objections,
       promises, action items, and proposed company/contact updates.
@@ -346,22 +346,17 @@ without needing a contract change.
 for the Stage 5 approval gate). `src/app/(app)/process/page.tsx` — the
 UI. Full detail: `docs/module-7-delivery.md`.
 
-## 6. Authentication Flow (Implemented — Module 1)
+## 6. Single-User Workspace Access & Supabase RLS
 
 ```
-Sign up ──► Supabase Auth creates auth.users row ──► confirmation email
-   (email confirmation required by default; user_metadata.full_name set)
+Browser (/) ──► redirects directly to /dashboard (no login UI)
 
-Confirm ──► /callback exchanges code for session ──► redirect to /dashboard
-
-Log in ──► loginAction() validates via Zod ──► supabase.auth.signInWithPassword
-   ──► session cookie set ──► redirect to intended route (or /dashboard)
-
-Every request ──► middleware.ts refreshes session, redirects unauthenticated
-   requests to /login before any (app) route renders
-   ──► (app)/layout.tsx re-checks server-side (defense in depth)
-
-Log out ──► logoutAction() ──► supabase.auth.signOut() ──► redirect to /login
+Every app request ──► middleware.ts refreshes the Supabase Auth session
+   via supabase.auth.getUser(). If no cookie exists yet, it resolves
+   (or auto-provisions) the single workspace owner in auth.users and
+   mints an HTTP-only Supabase Auth session cookie via generateLink +
+   verifyOtp so all Server Components and Server Actions execute with
+   an authenticated auth.uid() and Postgres RLS stays enforced.
 ```
 
 ## 7. Request Lifecycle
@@ -455,9 +450,9 @@ Full column-level detail: `docs/Database.md`.
         │
         ▼
 ┌───────────────┐      ┌──────────────────┐
-│  Resend        │      │  Claude / Grok    │
-│  (transactional│      │  APIs (server-    │
-│  email)        │      │  side only calls) │
+│  Resend        │      │  Google Gemini    │
+│  (transactional│      │  API (server-side │
+│  email)        │      │  only calls)      │
 └───────────────┘      └──────────────────┘
 ```
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { promiseIdSchema, companyIdSchema, promiseStatusSchema, relationshipSearchSchema } from "@/lib/validators/memory";
 import { contactIdSchema } from "@/lib/validators/contact";
 import {
@@ -42,13 +42,11 @@ export async function getRelationshipDashboard(
     return fail("Invalid company id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
@@ -176,13 +174,11 @@ async function buildTimeline(
   page: number,
   pageSize: number
 ): Promise<ActionResult<{ events: TimelineEvent[]; total: number }>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const scopeColumn = "companyId" in scope ? "company_id" : "contact_id";
   const scopeValue = "companyId" in scope ? scope.companyId : scope.contactId;
@@ -277,13 +273,11 @@ export async function searchRelationshipMemory(
     return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const f = parsed.data;
 
@@ -333,13 +327,11 @@ export async function listPromises(
   companyId?: string,
   status?: string
 ): Promise<ActionResult<PromiseRecord[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   let query = supabase.from("promises").select("*").eq("user_id", user.id);
   if (companyId) query = query.eq("company_id", companyId);
@@ -362,13 +354,11 @@ export async function updatePromiseStatus(
     return fail("Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("promises")
@@ -395,13 +385,11 @@ export async function getFactHistory(companyId: string): Promise<ActionResult<Fa
     return fail("Invalid company id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("fact_change_log")
@@ -419,13 +407,11 @@ export async function getFactHistory(companyId: string): Promise<ActionResult<Fa
 // ── Insights ───────────────────────────────────────────────────────
 
 export async function getMemoryInsights(): Promise<ActionResult<MemoryInsights>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const [{ data: companies }, { data: interactions }, { data: pendingActionItems }] = await Promise.all([
     supabase.from("companies").select("id, name").eq("user_id", user.id).eq("is_active", true),

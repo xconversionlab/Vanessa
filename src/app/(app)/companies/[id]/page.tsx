@@ -44,14 +44,14 @@ export default async function CompanyProfilePage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-text-primary">{company.name}</h1>
           <p className="mt-1 text-sm text-text-secondary">
             {LEAD_STAGE_LABELS[company.lead_stage]}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href={`/leads/${company.id}`}>
             <Button variant="secondary" size="sm">
               <Target className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,11 +1,9 @@
 # Database.md
 
 Reference documentation for the schema delivered in Module 2
-(`supabase/migrations/00001`–`00023`). Generated against the live,
-migrated schema (59 indexes / 13 tables / 13 policies confirmed) so this
-document doesn't drift from what's actually applied. If a future
-migration changes the schema, this file is updated in the same delivery
-(Engineering Rules, Master Spec Section 17).
+(`supabase/migrations/00001`–`00023`). If a future migration changes the
+schema, this file is updated in the same delivery (Engineering Rules,
+Master Spec Section 17).
 
 ## Every Table
 

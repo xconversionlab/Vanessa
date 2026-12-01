@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import {
   emailDraftSchema,
   generateEmailSchema,
@@ -38,13 +38,11 @@ export async function createEmailDraft(input: unknown): Promise<ActionResult<Ema
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
@@ -98,13 +96,11 @@ export async function updateEmailDraft(id: string, input: unknown): Promise<Acti
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   // Only drafts can be edited — an already-queued/sent email is
   // immutable (editing a sent email would be a lie about what was
@@ -163,13 +159,11 @@ export async function applyEmailTemplate(
     return fail("Invalid template or company id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: template, error: templateError } = await supabase
     .from("email_templates")
@@ -230,13 +224,11 @@ export async function generateEmailDraft(input: unknown): Promise<ActionResult<E
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
@@ -342,13 +334,11 @@ export async function approveAndQueueEmail(
     return fail("Invalid email id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: email, error: fetchError } = await supabase
     .from("emails")
@@ -434,13 +424,11 @@ export async function cancelQueuedEmail(emailId: string): Promise<ActionResult<n
     return fail("Invalid email id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: email } = await supabase
     .from("emails")
@@ -469,13 +457,11 @@ export async function cancelQueuedEmail(emailId: string): Promise<ActionResult<n
 // ── Queue processing (invoked by cron or manually) ──────────────────
 
 export async function runEmailQueue(): Promise<ActionResult<ProcessQueueResult>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const result = await processEmailQueue(supabase, user.id);
   revalidatePath("/emails");
@@ -485,13 +471,11 @@ export async function runEmailQueue(): Promise<ActionResult<ProcessQueueResult>>
 // ── Templates ──────────────────────────────────────────────────────
 
 export async function getEmailTemplates(): Promise<ActionResult<EmailTemplate[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("email_templates")
@@ -513,13 +497,11 @@ export async function createEmailTemplate(input: unknown): Promise<ActionResult<
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const sanitizedBody = sanitizeEmailHtml(parsed.data.body);
   const combinedText = `${parsed.data.subject} ${sanitizedBody}`;
@@ -568,13 +550,11 @@ export async function updateEmailTemplate(id: string, input: unknown): Promise<A
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const update: EmailTemplateUpdate = { ...parsed.data };
   if (typeof update.body === "string") {
@@ -624,13 +604,11 @@ export async function deleteEmailTemplate(id: string): Promise<ActionResult<null
     return fail("Invalid template id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { error } = await supabase
     .from("email_templates")
@@ -652,13 +630,11 @@ export async function duplicateEmailTemplate(id: string): Promise<ActionResult<E
     return fail("Invalid template id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: original, error: fetchError } = await supabase
     .from("email_templates")
@@ -702,13 +678,11 @@ export async function searchEmails(filters: unknown = {}): Promise<ActionResult<
     return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   let query = supabase.from("emails").select("*").eq("user_id", user.id);
 
@@ -734,13 +708,11 @@ export async function searchEmails(filters: unknown = {}): Promise<ActionResult<
 // ── Analytics ──────────────────────────────────────────────────────
 
 export async function getEmailAnalytics(): Promise<ActionResult<EmailAnalytics>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: sentEmails, error } = await supabase
     .from("emails")

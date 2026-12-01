@@ -48,7 +48,7 @@ export default async function ContactProfilePage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-text-primary">{fullName}</h1>
           {contact.primary_company && (
@@ -58,7 +58,7 @@ export default async function ContactProfilePage({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {contact.primary_company_id && (
             <Link href={`/emails/compose?companyId=${contact.primary_company_id}&contactId=${contact.id}`}>
               <Button variant="secondary" size="sm">

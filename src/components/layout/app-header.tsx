@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { UserMenu } from "@/components/layout/user-menu";
 
-export function AppHeader({
-  userEmail,
-  fullName,
-}: {
-  userEmail: string;
-  fullName: string | null;
-}) {
+export function AppHeader() {
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background px-4 md:px-6">
       <Link
@@ -21,8 +14,6 @@ export function AppHeader({
           ⌘K
         </kbd>
       </Link>
-
-      <UserMenu userEmail={userEmail} fullName={fullName} />
     </header>
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { ScoreBadge } from "@/components/lead-intelligence/score-badge";
 import { ResearchTrigger } from "@/components/lead-intelligence/research-trigger";
 import { PreCallBriefTrigger } from "@/components/lead-intelligence/pre-call-brief-trigger";
@@ -16,8 +16,18 @@ export async function generateMetadata({
   params: Promise<{ companyId: string }>;
 }): Promise<Metadata> {
   const { companyId } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("companies").select("name").eq("id", companyId).maybeSingle();
+  const parsedId = companyIdSchema.safeParse(companyId);
+  if (!parsedId.success) return { title: "Lead — Vanessa" };
+
+  const auth = await requireAuthenticatedUser();
+  if (!auth) return { title: "Lead — Vanessa" };
+
+  const { data } = await auth.supabase
+    .from("companies")
+    .select("name")
+    .eq("id", parsedId.data)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
   return { title: data ? `${data.name} — Leads — Vanessa` : "Lead — Vanessa" };
 }
 
@@ -30,11 +40,9 @@ export default async function LeadDetailPage({
   const parsedId = companyIdSchema.safeParse(companyId);
   if (!parsedId.success) notFound();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) notFound();
+  const auth = await requireAuthenticatedUser();
+  if (!auth) return null;
+  const { supabase, user } = auth;
 
   const { data: company } = await supabase
     .from("companies")
@@ -53,9 +61,6 @@ export default async function LeadDetailPage({
       supabase.from("interactions").select("ai_buying_signals").eq("user_id", user.id).eq("company_id", company.id).gte("occurred_at", new Date(Date.now() - 90 * 86_400_000).toISOString()),
     ]);
 
-  // Same hiring-signal detection as getLeadIntelligenceDashboard
-  // (src/lib/lead-intelligence/scoring.ts's countHiringSignals) — one
-  // implementation, not duplicated between the two call sites.
   const recentHiringSignalCount = countHiringSignals(recentInteractions ?? []);
 
   const daysSinceLastInteraction = lastInteraction?.occurred_at
@@ -83,7 +88,7 @@ export default async function LeadDetailPage({
         All leads
       </Link>
 
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-text-primary">{company.name}</h1>
           {company.city && <p className="mt-1 text-sm text-text-secondary">{company.city}, {company.state}</p>}

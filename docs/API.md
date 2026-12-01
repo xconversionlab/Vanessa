@@ -39,14 +39,7 @@ gets added on top of this — not a retrofit, an addition.
 
 ## Delivered Server Actions
 
-### Module 1 — `src/actions/auth.ts`
-
-| Action | Purpose | Auth | Validation |
-|---|---|---|---|
-| `signUpAction(input)` | Create account | None (pre-auth) | `signUpSchema` |
-| `loginAction(input)` | Start session | None (pre-auth) | `loginSchema` |
-| `logoutAction()` | End session | Session required | — |
-| `getCurrentUserAction()` | Fetch current user | Session required | — |
+All Server Actions establish RLS context via `requireAuthenticatedUser()` (`src/lib/auth/require-user.ts`) using the transparent single-owner Supabase Auth session managed by `src/middleware.ts`.
 
 ### Module 3 — `src/actions/companies.ts`
 
@@ -319,18 +312,13 @@ query.
 
 
 
-These are the only genuine HTTP endpoints in the app — everything else is
-a Server Action.
+### Health Route
 
-### `GET /callback` (Module 1)
-- **Purpose**: Supabase email-confirmation / magic-link redirect target.
-- **Auth**: none required (this route establishes the session).
-- **Validation**: `code` query param exchanged via
-  `supabase.auth.exchangeCodeForSession()`; failure redirects to
-  `/login?error=auth_callback_failed`, never throws to the browser.
-- **Response**: HTTP redirect, no JSON body.
-- **Rate limiting**: none (Supabase's own auth rate limits apply
-  upstream).
+| Route | Purpose | Auth |
+|---|---|---|
+| `GET /api/health` | Non-sensitive boolean readiness status (`supabaseConfigured`, `supabaseAdminConfigured`, `geminiConfigured`, `resendConfigured`) | Public (no secrets or PII) |
+
+Visiting `/`, `/unlock`, `/login`, `/signup`, or `/callback` redirects cleanly to `/dashboard`.
 
 ### `POST /api/webhooks/resend` (Module 8)
 - **Purpose**: email delivered/opened/clicked/bounced/complained/

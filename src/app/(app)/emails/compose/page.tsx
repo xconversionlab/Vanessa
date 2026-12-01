@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getEmailTemplates } from "@/actions/email";
 import { EmailComposer } from "@/components/email/email-composer";
+import { ComposeTargetPicker } from "@/components/email/compose-target-picker";
 
 export const metadata: Metadata = { title: "Compose email — Vanessa" };
 
@@ -12,13 +13,40 @@ export default async function ComposeEmailPage({
   searchParams: Promise<{ companyId?: string; contactId?: string }>;
 }) {
   const { companyId, contactId } = await searchParams;
-  if (!companyId) notFound();
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return null;
+  }
+  const { supabase, user } = auth;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) notFound();
+  if (!companyId) {
+    const [{ data: companies }, { data: contacts }] = await Promise.all([
+      supabase
+        .from("companies")
+        .select("id, name")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .order("name", { ascending: true })
+        .limit(200),
+      supabase
+        .from("contacts")
+        .select("id, first_name, last_name, email, primary_company_id")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .order("first_name", { ascending: true })
+        .limit(500),
+    ]);
+
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8 md:px-6">
+        <h1 className="mb-1 text-xl font-bold text-text-primary">Compose email</h1>
+        <p className="mb-6 text-sm text-text-secondary">
+          Choose who you&apos;re writing to.
+        </p>
+        <ComposeTargetPicker companies={companies ?? []} contacts={contacts ?? []} />
+      </div>
+    );
+  }
 
   const { data: company } = await supabase
     .from("companies")

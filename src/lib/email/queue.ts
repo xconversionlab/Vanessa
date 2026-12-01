@@ -84,9 +84,35 @@ export async function processEmailQueue(
       continue;
     }
 
+    const fromAddress =
+      emailRow.from_email?.trim() || process.env.RESEND_FROM_EMAIL?.trim() || "";
+
+    if (!fromAddress) {
+      await supabase
+        .from("email_queue")
+        .update({
+          status: "dead_letter",
+          attempts: queueRow.attempts + 1,
+          last_error:
+            "Sender email is not configured. Set RESEND_FROM_EMAIL or specify from_email.",
+        })
+        .eq("id", queueRow.id);
+      await supabase
+        .from("emails")
+        .update({
+          status: "failed",
+          retry_count: queueRow.attempts + 1,
+          last_error:
+            "Sender email is not configured. Set RESEND_FROM_EMAIL or specify from_email.",
+        })
+        .eq("id", emailRow.id);
+      result.deadLettered++;
+      continue;
+    }
+
     const provider = getEmailProvider(emailRow.provider);
     const sendResult = await provider.send({
-      from: emailRow.from_email ?? "noreply@example.com",
+      from: fromAddress,
       to: emailRow.to_email ?? "",
       cc: emailRow.cc ?? undefined,
       bcc: emailRow.bcc ?? undefined,

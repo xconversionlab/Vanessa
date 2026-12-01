@@ -4,7 +4,6 @@ import {
   Clock, MessageCircle, Search as SearchIcon, GraduationCap, AlertTriangle,
   Phone, Mail, Zap, FileText, Building2, BarChart3,
 } from "lucide-react";
-import { getCurrentUserAction } from "@/actions/auth";
 import { getCommandCenterData, getPipelineSummary } from "@/actions/search";
 import { getTodaysBrief } from "@/actions/daily-brief";
 import { Button } from "@/components/ui/button";
@@ -21,18 +20,16 @@ export const metadata: Metadata = { title: "Dashboard — Vanessa" };
  * 1-era honest placeholder now that the modules it depended on exist.
  */
 export default async function DashboardPage() {
-  const [userResult, dataResult, briefResult, pipelineResult] = await Promise.all([
-    getCurrentUserAction(),
+  const [dataResult, briefResult, pipelineResult] = await Promise.all([
     getCommandCenterData(),
     getTodaysBrief(),
     getPipelineSummary(),
   ]);
-  const name = userResult.success && userResult.data.fullName ? userResult.data.fullName.split(" ")[0] : "there";
 
   if (!dataResult.success) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-        <h1 className="text-xl font-bold text-text-primary">Welcome, {name}.</h1>
+        <h1 className="text-xl font-bold text-text-primary">Welcome.</h1>
         <p className="mt-2 text-sm text-danger">{dataResult.error}</p>
       </div>
     );
@@ -45,7 +42,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-      <h1 className="mb-1 text-xl font-bold text-text-primary">Welcome, {name}.</h1>
+      <h1 className="mb-1 text-xl font-bold text-text-primary">Welcome.</h1>
       <p className="mb-6 text-sm text-text-secondary">Here&apos;s what needs your attention today.</p>
 
       <div className="mb-8 flex flex-wrap gap-2">

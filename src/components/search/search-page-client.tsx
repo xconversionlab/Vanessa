@@ -17,10 +17,15 @@ function resultHref(type: string, id: string): string {
     case "interaction":
     case "coaching":
       return `/coaching/${id}`;
+    case "promise":
+    case "fact_change":
+      return "/relationships";
+    case "follow_up":
+      return "/dashboard";
     case "email":
       return "/emails";
     default:
-      return "#";
+      return "/dashboard";
   }
 }
 
@@ -66,6 +71,9 @@ export function SearchPageClient({
       const result = await createSavedSearch({ name: query, queryText: query, filters: {} });
       if (result.success) {
         setSavedSearches((prev) => [result.data, ...prev]);
+        setError(null);
+      } else {
+        setError(result.error);
       }
     });
   }
@@ -75,6 +83,9 @@ export function SearchPageClient({
       const result = await deleteSavedSearch(id);
       if (result.success) {
         setSavedSearches((prev) => prev.filter((s) => s.id !== id));
+        setError(null);
+      } else {
+        setError(result.error);
       }
     });
   }
@@ -163,7 +174,7 @@ export function SearchPageClient({
                     {group.results.map((r) => (
                       <Link
                         key={r.resultId}
-                        href={resultHref(group.type, r.resultId)}
+                        href={r.href ?? resultHref(group.type, r.resultId)}
                         className="flex flex-col gap-0.5 rounded-[8px] border border-border bg-surface p-3 hover:border-accent-primary/50"
                       >
                         <span className="text-sm font-medium text-text-primary">{r.resultTitle}</span>

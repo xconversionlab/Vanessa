@@ -6,23 +6,20 @@ See `.env.example` for the canonical list. Summary by where each is used:
 
 | Variable | Used by | Exposed to browser? |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | all 3 Supabase clients | Yes (by design) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server clients | Yes (by design — RLS is the real boundary) |
-| `SUPABASE_SERVICE_ROLE_KEY` | `admin.ts` only | **Never** |
+| `NEXT_PUBLIC_SUPABASE_URL` | `client.ts`, `server.ts`, `admin.ts`, `middleware.ts` | Yes (by design) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `client.ts`, `server.ts`, `middleware.ts` | Yes (by design — RLS is the real boundary) |
+| `SUPABASE_SERVICE_ROLE_KEY` | `src/lib/supabase/admin.ts` only (single-owner session, cron, webhook) | **Never** |
 | `GEMINI_API_KEY` | `src/lib/ai/claude.ts` (Module 6+) | **Never** |
-| `GROK_API_KEY` | `src/lib/ai/grok.ts` (Module 6+) | **Never** |
-| `RESEND_API_KEY` | email send action (Module 8+) | **Never** |
-| `RESEND_FROM_EMAIL` | email send action | **Never** |
-| `N8N_WEBHOOK_SECRET` | `/api/webhooks/n8n` | **Never** |
-| `N8N_BASE_URL` | server-side n8n calls (Phase 2) | **Never** |
-| `CRON_SECRET` | `/api/cron/morning-brief` | **Never** |
-| `NEXT_PUBLIC_APP_URL` | auth redirect URLs | Yes (by design) |
+| `RESEND_API_KEY` | `src/lib/email/providers/resend.ts` (Module 8+) | **Never** |
+| `RESEND_FROM_EMAIL` | `src/lib/email/queue.ts` fallback sender address | **Never** |
+| `RESEND_WEBHOOK_SECRET` | `src/app/api/webhooks/resend/route.ts` | **Never** |
+| `CRON_SECRET` | `src/app/api/cron/process-email-queue/route.ts` | **Never** |
 
 Anything without `NEXT_PUBLIC_` prefix is server-only by Next.js
 convention *and* is additionally guarded with `import "server-only"` in
-the three files that hold real secrets (`admin.ts`, and every Module 6+
-AI client), so an accidental import from a Client Component fails at
-build time rather than shipping a key to the browser (Section 17.9).
+the modules that hold real secrets (`admin.ts`, `owner.ts`, and
+`src/lib/ai/claude.ts`), so an accidental import from a Client
+Component fails at build time rather than shipping a key to the browser.
 
 ## Supabase Setup
 
@@ -32,60 +29,36 @@ build time rather than shipping a key to the browser (Section 17.9).
    migration `00001` do it (`pgcrypto`, `pg_trgm`, `vector`).
 3. Link the CLI: `supabase link --project-ref <ref>`.
 4. Apply the schema: `supabase db push` (applies
-   `supabase/migrations/*.sql` in order — see `docs/Database.md` for the
-   full migration list).
-5. Regenerate types against the real project:
-   `supabase gen types typescript --linked > src/types/database.ts`
-   (supersedes the introspection-based version documented as a known
-   limitation in `CHANGELOG.md`'s Module 2 entry).
-6. Configure Auth → URL Configuration: Site URL and Redirect URLs must
-   include your Vercel deployment URL + `/callback`.
-7. Confirm RLS is enabled on every table (`docs/Database.md` — 13/13
-   expected) via Dashboard → Authentication → Policies, as a manual
-   sanity check before going live.
+   `supabase/migrations/00001`–`00023` in order — see `docs/Database.md`
+   for the full migration list).
+5. Confirm RLS is enabled and forced on all CRM tables via Dashboard →
+   Authentication → Policies. No manual user signup is required — on first
+   visit, the server resolves your primary `auth.users` row (or creates
+   `owner@vanessa.local` automatically if empty) and scopes all queries
+   through RLS (`auth.uid() = user_id`).
 
 ## Vercel Deployment
 
 1. Import the repository into Vercel.
 2. Framework preset: Next.js (auto-detected).
-3. Set all non-`NEXT_PUBLIC_` environment variables as **server-only**
-   Vercel env vars (default behavior — just don't check "Expose to
-   browser" for any of them, which isn't an option Vercel gives for
-   non-prefixed vars anyway).
-4. Set `NEXT_PUBLIC_APP_URL` to the production domain once known (a
-   custom domain, not `*.vercel.app`, if a custom domain is in use).
-5. `vercel.json` cron entry (added in Module 12) points
-   `/api/cron/morning-brief` at a daily schedule; Vercel's Hobby tier
-   only supports daily-granularity crons — confirm the plan supports the
-   desired frequency before Module 12 ships.
-6. Deploy. First deploy will fail the build if any required env var is
-   missing — the three Supabase client constructors throw descriptive
-   errors specifically so this fails loud at build/boot time, not
-   silently at first user request (Module 1 design choice).
-
-## Railway Deployment (n8n, Phase 2+)
-
-1. Deploy the official n8n Railway template.
-2. Set n8n's own auth (basic auth or SSO) — this is n8n's admin UI, not
-   Vanessa's; keep it separate from Supabase Auth entirely.
-3. In n8n, add Supabase credentials using the **service role key** (n8n
-   workflows act on behalf of the single user, similar to the cron
-   route's justification for using the admin client — Section 17.9).
-4. Add Vanessa's `N8N_WEBHOOK_SECRET` as an n8n environment variable so
-   outbound calls to `/api/webhooks/n8n` can be signed/verified.
-5. Not required for Phase 1 — only stand this up when Module 12 (or a
-   Phase 2 module) actually needs a scheduled workflow beyond what
-   Vercel's cron already covers.
+3. Configure required environment variables in Vercel Project Settings:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, plus optional
+   `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET`, and
+   `CRON_SECRET` for outbound email queue and webhooks.
+4. `vercel.json` configures `/api/cron/process-email-queue` every 5
+   minutes (`*/5 * * * *`). Confirm your Vercel plan supports that cron
+   interval or adjust the schedule in `vercel.json`.
+5. Deploy and verify `GET /api/health` returns `200` with `status: "ok"`.
+   Opening `/` loads `/dashboard` directly without any login screen.
 
 ## Secrets
 
-- Rotate `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GROK_API_KEY`,
-  `RESEND_API_KEY` on any suspected leak — all four are Vercel env vars,
-  rotated via Vercel's dashboard with zero code changes.
-- `CRON_SECRET` / `N8N_WEBHOOK_SECRET` are app-generated random strings
-  (`openssl rand -hex 32`), not tied to any third party — rotate freely.
-- No secret is ever committed; `.env.local` is gitignored (Module 1's
-  `.gitignore`); `.env.example` holds only variable names, never values.
+- Rotate `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`,
+  `RESEND_WEBHOOK_SECRET`, and `CRON_SECRET` via Vercel Project Settings
+  with zero code changes.
+- No secret is ever committed; `.env.local` is gitignored; `.env.example`
+  holds only variable names, never values.
 
 ## Backups
 
@@ -129,18 +102,13 @@ build time rather than shipping a key to the browser (Section 17.9).
 
 ## Monitoring
 
-Not yet implemented as of Module 3 (no dedicated module for it in the
-Phase 1 roadmap — folded into Phase 2's "advanced dashboards" or handled
-via Vercel/Supabase's own built-in observability until then):
-
 - **Vercel**: built-in request logs, function execution duration, error
-  rate — sufficient for Phase 1's single-user scale without adding a
-  third-party APM.
+  rate — sufficient for single-user scale without adding a third-party APM.
 - **Supabase**: built-in query performance insights, connection pool
   usage, and the Postgres logs — check here first for anything
   database-shaped that feels slow.
 - **AI cost/usage** (Module 6+): logged per-call at minimum (model,
-  token counts, latency) so a runaway agent or prompt regression is
-  visible in Anthropic's / xAI's own usage dashboards, cross-referenced
-  by `prompt_version` from `ai_confidence_meta` when diagnosing which
-  prompt version caused a cost or quality regression.
+  token counts, latency) in `ai_requests` and visible in Google AI Studio /
+  Gemini usage dashboards, cross-referenced by `prompt_version` from
+  `ai_confidence_meta` when diagnosing which prompt version caused a cost
+  or quality regression.

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { companyIdSchema, leadSearchSchema } from "@/lib/validators/lead-intelligence";
 import { contactIdSchema } from "@/lib/validators/contact";
 import { executeAgent } from "@/lib/ai/agent";
@@ -126,13 +127,11 @@ async function computeScoresForCompanies(
 }
 
 export async function getLeadIntelligenceDashboard(): Promise<ActionResult<LeadIntelligenceSummary[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: companies, error } = await supabase
     .from("companies")
@@ -163,13 +162,11 @@ export async function searchLeads(filters: unknown = {}): Promise<ActionResult<{
     return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const f = parsed.data;
   let query = supabase.from("companies").select("*", { count: "exact" }).eq("user_id", user.id).eq("is_active", true);
@@ -213,13 +210,11 @@ export async function researchCompany(
     return fail("Invalid company id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
@@ -338,13 +333,11 @@ export async function getPreCallBrief(
     }
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data: company, error: companyError } = await supabase
     .from("companies")

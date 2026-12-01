@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { universalSearchSchema, savedSearchSchema, savedSearchIdSchema } from "@/lib/validators/search";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import type { SearchResult, SavedSearch, GroupedSearchResults, SearchHistoryEntry } from "@/types/search";
@@ -24,13 +24,11 @@ export async function universalSearch(input: unknown): Promise<ActionResult<Grou
     return fail(parsed.error.issues[0]?.message ?? "Invalid search", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase.rpc("universal_search", {
     search_query: parsed.data.query,
@@ -42,13 +40,72 @@ export async function universalSearch(input: unknown): Promise<ActionResult<Grou
     return fail("Search failed. Try again.", "DATABASE_ERROR");
   }
 
-  const results: SearchResult[] = (data ?? []).map((r) => ({
+  const rawRows = data ?? [];
+  const promiseIds = rawRows.filter((r) => r.result_type === "promise").map((r) => r.result_id);
+  const followUpIds = rawRows.filter((r) => r.result_type === "follow_up").map((r) => r.result_id);
+  const factChangeIds = rawRows.filter((r) => r.result_type === "fact_change").map((r) => r.result_id);
+
+  const [promiseLinks, followUpLinks, factChangeLinks] = await Promise.all([
+    promiseIds.length > 0
+      ? supabase.from("promises").select("id, company_id, contact_id").in("id", promiseIds)
+      : Promise.resolve({ data: [] as { id: string; company_id: string | null; contact_id: string | null }[] }),
+    followUpIds.length > 0
+      ? supabase.from("action_items").select("id, company_id, contact_id").in("id", followUpIds)
+      : Promise.resolve({ data: [] as { id: string; company_id: string | null; contact_id: string | null }[] }),
+    factChangeIds.length > 0
+      ? supabase.from("fact_change_log").select("id, company_id, contact_id").in("id", factChangeIds)
+      : Promise.resolve({ data: [] as { id: string; company_id: string | null; contact_id: string | null }[] }),
+  ]);
+
+  const promiseTarget = new Map(
+    (promiseLinks.data ?? []).map((p) => [
+      p.id,
+      p.company_id ? `/relationships/${p.company_id}` : p.contact_id ? `/contacts/${p.contact_id}` : "/relationships",
+    ])
+  );
+  const followUpTarget = new Map(
+    (followUpLinks.data ?? []).map((a) => [
+      a.id,
+      a.company_id ? `/companies/${a.company_id}` : a.contact_id ? `/contacts/${a.contact_id}` : "/dashboard",
+    ])
+  );
+  const factChangeTarget = new Map(
+    (factChangeLinks.data ?? []).map((f) => [
+      f.id,
+      f.company_id ? `/relationships/${f.company_id}` : f.contact_id ? `/contacts/${f.contact_id}` : "/relationships",
+    ])
+  );
+
+  const resolveResultHref = (type: string, id: string): string => {
+    switch (type) {
+      case "company":
+        return `/companies/${id}`;
+      case "contact":
+        return `/contacts/${id}`;
+      case "interaction":
+      case "coaching":
+        return `/coaching/${id}`;
+      case "email":
+        return "/emails";
+      case "promise":
+        return promiseTarget.get(id) ?? "/relationships";
+      case "follow_up":
+        return followUpTarget.get(id) ?? "/dashboard";
+      case "fact_change":
+        return factChangeTarget.get(id) ?? "/relationships";
+      default:
+        return "/dashboard";
+    }
+  };
+
+  const results: SearchResult[] = rawRows.map((r) => ({
     resultType: r.result_type as SearchResultType,
     resultId: r.result_id,
     resultTitle: r.result_title,
     resultSubtitle: r.result_subtitle,
     resultSnippet: r.result_snippet,
     relevance: r.relevance,
+    href: resolveResultHref(r.result_type, r.result_id),
   }));
 
   // Record search history (best-effort — never blocks the search
@@ -91,13 +148,11 @@ export async function universalSearch(input: unknown): Promise<ActionResult<Grou
 }
 
 export async function getSearchHistory(): Promise<ActionResult<SearchHistoryEntry[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("search_history")
@@ -115,13 +170,11 @@ export async function getSearchHistory(): Promise<ActionResult<SearchHistoryEntr
 // ── Saved Searches ────────────────────────────────────────────────
 
 export async function listSavedSearches(): Promise<ActionResult<SavedSearch[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("saved_searches")
@@ -142,13 +195,11 @@ export async function createSavedSearch(input: unknown): Promise<ActionResult<Sa
     return fail(parsed.error.issues[0]?.message ?? "Invalid input", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("saved_searches")
@@ -176,13 +227,11 @@ export async function deleteSavedSearch(id: string): Promise<ActionResult<null>>
     return fail("Invalid saved search id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { error } = await supabase.from("saved_searches").delete().eq("id", parsedId.data).eq("user_id", user.id);
   if (error) {
@@ -212,13 +261,11 @@ export interface CommandCenterData {
  * against already-existing tables, zero `executeAgent()` calls.
  */
 export async function getCommandCenterData(): Promise<ActionResult<CommandCenterData>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const ninetyDaysAgo = new Date(Date.now() - 90 * 86_400_000).toISOString();
@@ -414,13 +461,11 @@ export async function updateActionItemStatus(
     return fail("Invalid action item id", "VALIDATION_ERROR");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const update: { status: (typeof ACTION_ITEM_STATUSES)[number]; completed_at?: string } = { status };
   if (status === "completed") update.completed_at = new Date().toISOString();
@@ -442,13 +487,11 @@ export interface PipelineSummary {
 }
 
 export async function getPipelineSummary(): Promise<ActionResult<PipelineSummary[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return fail("Not logged in", "UNAUTHORIZED");
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
+  const { supabase, user } = auth;
 
   const { data, error } = await supabase
     .from("companies")

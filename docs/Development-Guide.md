@@ -23,10 +23,10 @@
 Canonical layout is Master Spec Section 4. Quick reference:
 
 ```
-src/app/            Route segments — (auth) and (app) groups, api/
+src/app/            Route segments — (app) group and api/
 src/lib/supabase/    3 client contexts: client.ts (browser), server.ts
-                     (RSC/Server Actions), admin.ts (service-role, rare)
-src/lib/ai/          Claude/Grok clients + prompt templates (Module 6+)
+                     (RSC/Server Actions), admin.ts (service-role, server-only)
+src/lib/ai/          Gemini client + prompt templates (Module 6+)
 src/lib/validators/  Zod schemas, one file per domain
 src/lib/utils/       cn.ts, errors.ts (ActionResult), dates.ts, format.ts
 src/actions/         Server Actions, one file per domain — the real API
@@ -218,7 +218,7 @@ Every AI interaction in Vanessa goes through `executeAgent()` from
 `@/lib/ai`. Future modules must NEVER:
 - Import `@google/genai` directly (or any model-provider SDK).
   `src/lib/ai/claude.ts` is the single transport boundary.
-- Call `fetch()` to the Claude/Grok API directly.
+- Call `fetch()` to the Gemini API directly.
 - Parse AI JSON responses themselves (use the framework's `extractJson`).
 - Skip Zod validation of AI output before any database write.
 - Write to `ai_*` columns without also writing `ai_confidence_meta`.

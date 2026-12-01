@@ -12,10 +12,12 @@ this project:
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in your Supabase project credentials
+cp .env.example .env.local
 ```
 
-Apply the schema (Module 2) to your Supabase project:
+Configure `.env.local` with your Supabase project credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and `GEMINI_API_KEY`. On first load, Vanessa automatically establishes the single-owner workspace session in Supabase Auth (provisioning a default owner account if none exists yet) and opens directly to the dashboard with Postgres RLS preserved.
+
+Apply the schema (`supabase/migrations/00001`–`00023`) to your Supabase project:
 
 ```bash
 supabase link --project-ref <your-project-ref>

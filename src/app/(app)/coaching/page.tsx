@@ -61,7 +61,7 @@ export default async function CoachingDashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-text-primary">Coaching</h1>
         <Link href="/coaching/history">
           <Button size="sm" variant="secondary">

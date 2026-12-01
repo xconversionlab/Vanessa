@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FileText } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { searchEmails, getEmailAnalytics } from "@/actions/email";
 import { EmailAnalyticsDashboard } from "@/components/email/email-analytics";
 import { EmailList } from "@/components/email/email-list";
@@ -29,14 +29,20 @@ async function EmailsContent() {
 export default function EmailsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-text-primary">Emails</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ProcessQueueButton />
           <Link href="/emails/templates">
             <Button size="sm" variant="secondary">
               <FileText className="h-4 w-4" aria-hidden="true" />
               Templates
+            </Button>
+          </Link>
+          <Link href="/emails/compose">
+            <Button size="sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Compose
             </Button>
           </Link>
         </div>
