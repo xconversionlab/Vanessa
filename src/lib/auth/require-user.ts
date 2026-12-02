@@ -1,6 +1,25 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
+export const WORKSPACE_OWNER_NAME = "Annie";
+
+/**
+ * Resolves the display name for AI prompts and outbound email templates,
+ * falling back cleanly to Annie instead of generic placeholders.
+ */
+export function getWorkspaceOwnerName(user: {
+  user_metadata?: Record<string, unknown>;
+}): string {
+  const raw =
+    typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name.trim()
+      : "";
+  if (!raw || raw.toLowerCase() === "owner") {
+    return WORKSPACE_OWNER_NAME;
+  }
+  return raw;
+}
+
 /**
  * Returns the RLS-scoped Supabase server client and verified single-owner
  * user for Server Components and Server Actions. Middleware establishes and

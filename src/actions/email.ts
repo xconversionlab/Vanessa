@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
 import {
   emailDraftSchema,
   generateEmailSchema,
@@ -202,7 +202,7 @@ export async function applyEmailTemplate(
     .limit(1)
     .maybeSingle();
 
-  const ownerName = user.user_metadata?.full_name ?? "The team";
+  const ownerName = getWorkspaceOwnerName(user);
   const values = resolveVariableValues({
     company: company ?? null,
     contact,
@@ -259,7 +259,7 @@ export async function generateEmailDraft(input: unknown): Promise<ActionResult<E
     .order("occurred_at", { ascending: false })
     .limit(5);
 
-  const ownerName = user.user_metadata?.full_name ?? "The team";
+  const ownerName = getWorkspaceOwnerName(user);
 
   const prompt = buildEmailComposerPrompt({
     emailType: parsed.data.email_type,

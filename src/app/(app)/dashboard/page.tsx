@@ -11,7 +11,7 @@ import { DailyBriefCard } from "@/components/dashboard/daily-brief-card";
 import { FollowUpItem } from "@/components/dashboard/follow-up-item";
 import { PipelineSummary } from "@/components/dashboard/pipeline-summary";
 
-export const metadata: Metadata = { title: "Dashboard — Vanessa" };
+export const metadata: Metadata = { title: "Annie's Overview — Vanessa" };
 
 /**
  * Command Center (Module 12, DL-027) — the default landing page. Every
@@ -29,7 +29,12 @@ export default async function DashboardPage() {
   if (!dataResult.success) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-        <h1 className="text-xl font-bold text-text-primary">Welcome.</h1>
+        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-text-secondary">
+          Annie&apos;s Overview
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
+          Hey Annie
+        </h1>
         <p className="mt-2 text-sm text-danger">{dataResult.error}</p>
       </div>
     );
@@ -42,8 +47,17 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
-      <h1 className="mb-1 text-xl font-bold text-text-primary">Welcome.</h1>
-      <p className="mb-6 text-sm text-text-secondary">Here&apos;s what needs your attention today.</p>
+      <div className="mb-6">
+        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-text-secondary">
+          Annie&apos;s Overview
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
+          Hey Annie
+        </h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          Here&apos;s what needs your attention today.
+        </p>
+      </div>
 
       <div className="mb-8 flex flex-wrap gap-2">
         <Link href="/process"><Button size="sm"><Phone className="h-3.5 w-3.5" aria-hidden="true" />Process a call</Button></Link>

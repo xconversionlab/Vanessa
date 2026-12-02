@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 
 export function AppHeader() {
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background px-4 md:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 md:px-6">
       <Link
         href="/search"
         className="flex h-9 w-full max-w-sm items-center gap-2 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-secondary hover:border-accent-primary/50"
@@ -14,6 +14,10 @@ export function AppHeader() {
           ⌘K
         </kbd>
       </Link>
+
+      <span className="hidden shrink-0 text-xs font-medium text-text-secondary sm:inline">
+        Your Workspace
+      </span>
     </header>
   );
 }

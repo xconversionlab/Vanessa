@@ -62,7 +62,7 @@ describe("single-user workspace owner resolution", () => {
         user: {
           id: "auto-owner-1",
           email: DEFAULT_OWNER_EMAIL,
-          user_metadata: { full_name: "Owner" },
+          user_metadata: { full_name: "Annie" },
         },
       },
       error: null,
@@ -72,13 +72,13 @@ describe("single-user workspace owner resolution", () => {
     expect(createUser).toHaveBeenCalledWith({
       email: DEFAULT_OWNER_EMAIL,
       email_confirm: true,
-      user_metadata: { full_name: "Owner" },
+      user_metadata: { full_name: "Annie" },
     });
     expect(result).toEqual({
       owner: {
         id: "auto-owner-1",
         email: DEFAULT_OWNER_EMAIL,
-        fullName: "Owner",
+        fullName: "Annie",
       },
     });
   });
@@ -94,7 +94,7 @@ describe("single-user workspace owner resolution", () => {
               id: "raced-owner-1",
               email: DEFAULT_OWNER_EMAIL,
               created_at: "2026-06-01T00:00:00Z",
-              user_metadata: { full_name: "Owner" },
+              user_metadata: { full_name: "Annie" },
             },
           ],
         },
@@ -110,7 +110,7 @@ describe("single-user workspace owner resolution", () => {
       owner: {
         id: "raced-owner-1",
         email: DEFAULT_OWNER_EMAIL,
-        fullName: "Owner",
+        fullName: "Annie",
       },
     });
   });

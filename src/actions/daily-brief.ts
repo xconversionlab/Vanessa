@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { createClient } from "@/lib/supabase/server";
-import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { executeAgent } from "@/lib/ai/agent";
 import { buildDailyBriefPrompt } from "@/lib/ai/prompts/daily-brief";
 import { dailyBriefResultSchema, type DailyBriefResult } from "@/lib/ai/schemas/daily-brief";
@@ -88,7 +88,7 @@ Recent coaching: ${cc.recentCoaching.map((c) => `${c.companyName ?? "unknown"} s
   const statsContext = JSON.stringify(statsData);
 
   const prompt = buildDailyBriefPrompt({
-    ownerName: user.user_metadata?.full_name ?? "there",
+    ownerName: getWorkspaceOwnerName(user),
     commandCenterContext,
     hotLeadsContext,
     statsContext,

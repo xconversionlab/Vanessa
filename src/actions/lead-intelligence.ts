@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { createClient } from "@/lib/supabase/server";
-import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { companyIdSchema, leadSearchSchema } from "@/lib/validators/lead-intelligence";
 import { contactIdSchema } from "@/lib/validators/contact";
 import { executeAgent } from "@/lib/ai/agent";
@@ -378,7 +378,7 @@ export async function getPreCallBrief(
 <days_since_last_contact>${dashboardResult.data.daysSinceLastInteraction ?? "unknown"}</days_since_last_contact>`
     : "<memory>No relationship memory available yet</memory>";
 
-  const ownerName = user.user_metadata?.full_name ?? "The team";
+  const ownerName = getWorkspaceOwnerName(user);
 
   const prompt = buildPreCallBriefPrompt({
     companyContext: buildCompanyContext(company),
