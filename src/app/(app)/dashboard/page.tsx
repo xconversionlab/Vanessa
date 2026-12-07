@@ -43,7 +43,8 @@ export default async function DashboardPage() {
   const d = dataResult.data;
   const hasAnyData =
     d.todaysPriorities.length > 0 || d.upcomingFollowUps.length > 0 || d.outstandingPromises.length > 0 ||
-    d.recentlyProcessedCalls.length > 0;
+    d.recentlyProcessedCalls.length > 0 || d.relationshipAlerts.length > 0 ||
+    d.recentCoaching.length > 0 || (pipelineResult.success && pipelineResult.data.length > 0);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
@@ -66,6 +67,12 @@ export default async function DashboardPage() {
         <Link href="/search"><Button size="sm" variant="secondary"><SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />Search</Button></Link>
       </div>
 
+      {pipelineResult.success && (
+        <div className="mb-6 grid grid-cols-2 gap-3">
+          <Link href="/companies" className="rounded-[8px] border border-border bg-surface p-4"><p className="text-sm text-text-secondary">Active companies</p><p className="text-2xl font-semibold text-text-primary">{pipelineResult.data.reduce((total, stage) => total + stage.count, 0)}</p></Link>
+          <Link href="/leads" className="rounded-[8px] border border-border bg-surface p-4"><p className="text-sm text-text-secondary">New leads</p><p className="text-2xl font-semibold text-text-primary">{pipelineResult.data.find((stage) => stage.stage === "raw")?.count ?? 0}</p></Link>
+        </div>
+      )}
       <div className="mb-8">
         <DailyBriefCard initialBrief={briefResult.success ? briefResult.data : null} />
       </div>
