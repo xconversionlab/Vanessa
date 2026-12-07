@@ -283,6 +283,12 @@ export async function executeImport(
 
   revalidatePath("/companies");
   revalidatePath("/companies/import");
+  revalidatePath("/dashboard");
+  revalidatePath("/leads");
+  revalidatePath("/contacts");
+  revalidatePath("/relationships");
+  revalidatePath("/search");
+  revalidatePath("/emails");
 
   return ok({ imported, skipped, errors });
 }
@@ -318,6 +324,12 @@ export async function rollbackImport(importId: string): Promise<ActionResult<{ r
 
   revalidatePath("/companies");
   revalidatePath("/companies/import");
+  revalidatePath("/dashboard");
+  revalidatePath("/leads");
+  revalidatePath("/contacts");
+  revalidatePath("/relationships");
+  revalidatePath("/search");
+  revalidatePath("/emails");
 
   return ok({ reverted: data?.length ?? 0 });
 }
