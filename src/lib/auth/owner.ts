@@ -39,9 +39,9 @@ function pickPrimaryUser(
     user_metadata?: Record<string, unknown>;
   }>
 ): ResolvedOwner | null {
+  const ownerEmail = DEFAULT_OWNER_EMAIL.toLowerCase();
   const candidates = users
-    .filter((u): u is typeof u & { email: string } => Boolean(u.email?.trim()))
-    .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
+    .filter((u): u is typeof u & { email: string } => u.email?.trim().toLowerCase() === ownerEmail);
 
   const primary = candidates[0];
   if (!primary) return null;
