@@ -58,7 +58,7 @@ export default function Home() {
     <div className="vanessa-atmosphere min-h-screen">
       <header className="border-b border-border/80 bg-background/85 backdrop-blur">
         <nav className="mx-auto flex min-h-[76px] max-w-[1360px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-14" aria-label="Product navigation">
-          <Link href="/" className="flex items-center gap-2 font-serif text-2xl font-bold"><Sparkles className="h-6 w-6 text-accent-primary" />Vanessa<span className="text-accent-primary">.</span></Link>
+          <Link href="/" className="flex items-center gap-2 font-serif text-2xl font-bold"><Sparkles className="h-6 w-6 text-accent-primary" /><span>Vanessa<span className="text-accent-primary">.</span></span></Link>
           <div className="hidden items-center gap-7 text-sm font-medium text-text-secondary md:flex">
             <a href="#product" className="hover:text-accent-primary">Product</a>
             <a href="#workflow" className="hover:text-accent-primary">How it works</a>

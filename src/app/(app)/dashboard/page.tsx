@@ -48,10 +48,10 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-2 font-semibold text-text-primary"><Search size={18} className="text-accent-primary"/> Ask Vanessa</div>
             <p className="mt-2 text-sm text-text-secondary">Find facts and context in your saved CRM records.</p>
             <form action="/search" method="GET" className="mt-4 flex gap-2">
-              <input name="q" required minLength={2} maxLength={200} aria-label="Search workspace records" placeholder="Search a company, contact or promise" className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-3 text-sm focus:border-accent-primary"/>
+              <input name="q" required minLength={2} maxLength={200} aria-label="Search workspace records" placeholder="Search your records" className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-3 text-sm focus:border-accent-primary"/>
               <button type="submit" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent-primary px-3 text-white" aria-label="Search"><ArrowRight size={18}/></button>
             </form>
-            <div className="mt-3 flex flex-wrap gap-2"><Link href="/leads" className="text-xs font-medium text-accent-primary">Lead intelligence <span aria-hidden="true">↗</span></Link><Link href="/relationships" className="text-xs font-medium text-accent-primary">Relationship memory <span aria-hidden="true">↗</span></Link></div>
+            <div className="mt-3 flex flex-wrap gap-2"><Link href="/leads" className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary">Lead intelligence <ArrowUpRight size={12} aria-hidden="true"/></Link><Link href="/relationships" className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary">Relationship memory <ArrowUpRight size={12} aria-hidden="true"/></Link></div>
           </div>
         </div>
       </section>
