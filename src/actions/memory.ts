@@ -376,6 +376,7 @@ export async function updatePromiseStatus(
   }
 
   revalidatePath("/relationships");
+  revalidatePath("/dashboard");
   return ok(data);
 }
 

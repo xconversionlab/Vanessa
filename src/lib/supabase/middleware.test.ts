@@ -31,6 +31,7 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.VANESSA_PRIVATE_OWNER_MODE = "true";
   });
 
   afterEach(() => {
@@ -45,6 +46,30 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
       expect(res.status).toBe(307);
       expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
     }
+    expect(mockMintOwnerSession).not.toHaveBeenCalled();
+  });
+
+  it("commercial mode serves public pages and never mints the legacy owner", async () => {
+    delete process.env.VANESSA_PRIVATE_OWNER_MODE;
+    const { updateSession } = await import("./middleware");
+    for (const path of ["/", "/pricing", "/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback"]) {
+      const response = await updateSession(new NextRequest(`http://localhost:3000${path}`));
+      expect(response.status).toBe(200);
+    }
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    const response = await updateSession(new NextRequest("http://localhost:3000/dashboard"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(mockMintOwnerSession).not.toHaveBeenCalled();
+  });
+
+  it("commercial mode rejects legacy owner cookies but accepts individual user sessions", async () => {
+    delete process.env.VANESSA_PRIVATE_OWNER_MODE;
+    const { updateSession } = await import("./middleware");
+    mockGetUser.mockResolvedValue({ data: { user: { id: "owner", email: "owner@vanessa.local" } } });
+    expect((await updateSession(new NextRequest("http://localhost:3000/dashboard"))).status).toBe(307);
+    mockGetUser.mockResolvedValue({ data: { user: { id: "person", email: "person@example.com" } } });
+    expect((await updateSession(new NextRequest("http://localhost:3000/dashboard"))).status).toBe(200);
     expect(mockMintOwnerSession).not.toHaveBeenCalled();
   });
 

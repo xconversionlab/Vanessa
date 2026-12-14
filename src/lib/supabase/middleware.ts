@@ -2,8 +2,10 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mintOwnerSession } from "@/lib/auth/owner";
+import { isPrivateOwnerMode, isWorkspaceUserAllowed } from "@/lib/auth/mode";
 
-const LEGACY_AUTH_PATHS = ["/unlock", "/login", "/signup", "/callback"];
+const LEGACY_AUTH_PATHS = ["/unlock", "/login", "/signup", "/callback", "/forgot-password", "/reset-password"];
+const PUBLIC_PATHS = new Set(["/", "/pricing", "/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback"]);
 const PASSTHROUGH_API_PREFIXES = ["/api/health", "/api/cron/", "/api/webhooks/"];
 
 function isLegacyAuthPath(path: string): boolean {
@@ -29,22 +31,21 @@ function withIframeCookieSupport(request: NextRequest, options: CookieOptions): 
 }
 
 /**
- * Refreshes the single-owner Supabase Auth session on app requests and
- * transparently establishes it when no session cookie exists yet — opening
- * Vanessa directly to `/dashboard` while keeping Postgres RLS (`auth.uid() = user_id`)
- * enforced on every Server Component and Server Action query.
+ * Refreshes verified Supabase sessions. Public mode never auto-mints an
+ * owner session; the original direct dashboard is explicitly private-only.
  */
 export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
-  if (path === "/" || isLegacyAuthPath(path)) {
+  const privateMode = isPrivateOwnerMode();
+  if (privateMode && (path === "/" || isLegacyAuthPath(path))) {
     const target = request.nextUrl.clone();
     target.pathname = "/dashboard";
     target.search = "";
     return NextResponse.redirect(target);
   }
 
-  if (isPassthroughApiPath(path)) {
+  if ((!privateMode && PUBLIC_PATHS.has(path)) || isPassthroughApiPath(path)) {
     return NextResponse.next({ request });
   }
 
@@ -56,7 +57,11 @@ export async function updateSession(request: NextRequest) {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !anonKey) {
-    return response;
+    if (privateMode) return response;
+    const target = request.nextUrl.clone();
+    target.pathname = "/login";
+    target.search = "?status=unavailable";
+    return NextResponse.redirect(target);
   }
 
   const supabase = createServerClient(url, anonKey, {
@@ -77,19 +82,33 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  let user: { id: string } | null = null;
+  let user: { id: string; email?: string } | null = null;
   try {
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
-    if (authUser) {
+    if (authUser && isWorkspaceUserAllowed(authUser)) {
       user = authUser;
     }
   } catch {
     user = null;
   }
 
-  if (!user && serviceRoleKey) {
+  if (!user && !privateMode) {
+    // POST/server actions still enforce requireAuthenticatedUser themselves.
+    // Do not replay a protected POST to the login route.
+    if (request.method !== "GET" && request.method !== "HEAD") return response;
+    const target = request.nextUrl.clone();
+    target.pathname = "/login";
+    target.search = "";
+    const redirect = NextResponse.redirect(target);
+    for (const [name, { value, options }] of pendingCookies) {
+      redirect.cookies.set(name, value, withIframeCookieSupport(request, options));
+    }
+    return redirect;
+  }
+
+  if (!user && privateMode && serviceRoleKey) {
     try {
       const admin = createAdminClient();
       await mintOwnerSession(admin, supabase);

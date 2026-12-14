@@ -76,8 +76,8 @@ Upcoming follow-ups: ${
     cc.upcomingFollowUps.map((f) => `${f.title} — ${f.companyName ?? "unknown"}${f.dueDate ? `, due ${f.dueDate}` : ""} (id: ${f.id})`).join("; ") || "none"
   }
 Outstanding promises: ${cc.outstandingPromises.map((p) => `${p.text} — ${p.companyName ?? "unknown"}`).join("; ") || "none"}
-Relationship alerts (gone quiet): ${
-    cc.relationshipAlerts.map((r) => `${r.companyName} (${r.daysSinceLastContact} days)`).join("; ") || "none"
+Company records not updated recently: ${
+    cc.relationshipAlerts.map((r) => `${r.companyName} (${r.daysSinceLastUpdate} days)`).join("; ") || "none"
   }
 Recently processed calls: ${cc.recentlyProcessedCalls.length}
 Recent coaching: ${cc.recentCoaching.map((c) => `${c.companyName ?? "unknown"} scored ${c.overallScore}/10`).join("; ") || "none"}`;
