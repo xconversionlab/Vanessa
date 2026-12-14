@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { isPrivateOwnerMode, isWorkspaceUserAllowed } from "./mode";
 
 export const WORKSPACE_OWNER_NAME = "Annie";
 
@@ -15,16 +16,14 @@ export function getWorkspaceOwnerName(user: {
       ? user.user_metadata.full_name.trim()
       : "";
   if (!raw || raw.toLowerCase() === "owner") {
-    return WORKSPACE_OWNER_NAME;
+    return isPrivateOwnerMode() ? WORKSPACE_OWNER_NAME : "Sales professional";
   }
   return raw;
 }
 
 /**
- * Returns the RLS-scoped Supabase server client and verified single-owner
- * user for Server Components and Server Actions. Middleware establishes and
- * refreshes the owner's Supabase session cookie transparently without any
- * login screen, preserving `auth.uid() = user_id` enforcement across all tables.
+ * Returns the RLS-scoped client and verified user. Commercial mode rejects
+ * sessions for the legacy shared owner; all CRM actions enforce this check.
  */
 export async function requireAuthenticatedUser(): Promise<{
   user: NonNullable<
@@ -39,7 +38,7 @@ export async function requireAuthenticatedUser(): Promise<{
       error,
     } = await supabase.auth.getUser();
 
-    if (error || !user) {
+    if (error || !user || !isWorkspaceUserAllowed(user)) {
       return null;
     }
 

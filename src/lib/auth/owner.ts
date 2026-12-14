@@ -1,7 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const DEFAULT_OWNER_EMAIL = "owner@vanessa.local";
+import { LEGACY_OWNER_EMAIL } from "./mode";
+
+export const DEFAULT_OWNER_EMAIL = LEGACY_OWNER_EMAIL;
 
 export interface ResolvedOwner {
   id: string;

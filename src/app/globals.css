@@ -23,3 +23,25 @@
     }
   }
 }
+
+/* Soft ambient color from the V2 product direction; no image downloads. */
+.vanessa-atmosphere {
+  background:
+    radial-gradient(ellipse at 0% 0%, #e3e3f5 0%, transparent 32%),
+    radial-gradient(ellipse at 100% 5%, #ebdef4 0%, transparent 29%),
+    #f6f3ee;
+}
+.vanessa-panel {
+  border: 1px solid #ddd6cb;
+  border-radius: 20px;
+  background: #fffcf8;
+  box-shadow: 0 6px 24px rgba(43, 32, 51, 0.035);
+}
+.vanessa-lift {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.vanessa-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(43, 32, 51, 0.09);
+  border-color: #c4b5ef;
+}

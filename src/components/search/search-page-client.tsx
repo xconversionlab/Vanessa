@@ -35,11 +35,13 @@ function resultHref(type: string, id: string): string {
 export function SearchPageClient({
   initialSavedSearches,
   initialHistory,
+  initialQuery = "",
 }: {
   initialSavedSearches: SavedSearch[];
   initialHistory: SearchHistoryEntry[];
+  initialQuery?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [groups, setGroups] = useState<GroupedSearchResults[] | null>(null);
   const [savedSearches, setSavedSearches] = useState(initialSavedSearches);
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +53,11 @@ export function SearchPageClient({
       setGroups(null);
       return;
     }
+    let current = true;
     const timer = setTimeout(() => {
       startTransition(async () => {
         const result = await universalSearch({ query, limit: 50 });
+        if (!current) return;
         if (result.success) {
           setGroups(result.data);
           setError(null);
@@ -62,7 +66,7 @@ export function SearchPageClient({
         }
       });
     }, 300);
-    return () => clearTimeout(timer);
+    return () => { current = false; clearTimeout(timer); };
   }, [query]);
 
   function handleSaveSearch() {

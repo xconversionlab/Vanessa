@@ -111,7 +111,7 @@ export async function createCompany(input: unknown): Promise<ActionResult<Compan
 
   const { data, error } = await supabase
     .from("companies")
-    .insert({ ...parsed.data, user_id: user.id })
+    .insert({ ...parsed.data, user_id: user.id, stage_changed_at: new Date().toISOString() })
     .select("*")
     .single();
 

@@ -247,10 +247,10 @@ export async function deleteSavedSearch(id: string): Promise<ActionResult<null>>
 export interface CommandCenterData {
   todaysPriorities: { companyId: string; companyName: string; reason: string }[];
   upcomingFollowUps: { id: string; title: string; companyName: string | null; dueDate: string | null }[];
-  outstandingPromises: { id: string; text: string; companyName: string | null; direction: string }[];
+  outstandingPromises: { id: string; text: string; companyName: string | null; direction: string; dueDate: string | null }[];
   newestResearch: { companyId: string; companyName: string; researchedAt: string }[];
   recentCoaching: { interactionId: string; companyName: string | null; overallScore: number; date: string }[];
-  relationshipAlerts: { companyId: string; companyName: string; daysSinceLastContact: number }[];
+  relationshipAlerts: { companyId: string; companyName: string; daysSinceLastUpdate: number }[];
   recentlyProcessedCalls: { interactionId: string; companyName: string | null; occurredAt: string }[];
   recentEmails: { id: string; subject: string | null; companyName: string | null; status: string }[];
 }
@@ -271,25 +271,25 @@ export async function getCommandCenterData(): Promise<ActionResult<CommandCenter
   const ninetyDaysAgo = new Date(Date.now() - 90 * 86_400_000).toISOString();
 
   const [
-    { data: dueFollowUps },
-    { data: outstandingPromisesRaw },
-    { data: recentlyResearched },
-    { data: recentCoachingRaw },
-    { data: recentInteractions },
-    { data: recentEmailsRaw },
-    { data: staleCompanies },
+    { data: dueFollowUps, error: dueFollowUpsError },
+    { data: outstandingPromisesRaw, error: outstandingPromisesRawError },
+    { data: recentlyResearched, error: recentlyResearchedError },
+    { data: recentCoachingRaw, error: recentCoachingRawError },
+    { data: recentInteractions, error: recentInteractionsError },
+    { data: recentEmailsRaw, error: recentEmailsRawError },
+    { data: staleCompanies, error: staleCompaniesError },
   ] = await Promise.all([
     supabase
       .from("action_items")
       .select("id, title, due_date, company_id")
       .eq("user_id", user.id)
-      .eq("status", "pending")
+      .in("status", ["pending", "overdue"])
       .lte("due_date", todayStr)
       .order("due_date", { ascending: true })
       .limit(10),
     supabase
       .from("promises")
-      .select("id, text, direction, company_id")
+      .select("id, text, direction, company_id, due_date")
       .eq("user_id", user.id)
       .eq("status", "outstanding")
       .order("created_at", { ascending: false })
@@ -330,6 +330,10 @@ export async function getCommandCenterData(): Promise<ActionResult<CommandCenter
       .order("updated_at", { ascending: true })
       .limit(5),
   ]);
+
+  if ([dueFollowUpsError, outstandingPromisesRawError, recentlyResearchedError, recentCoachingRawError, recentInteractionsError, recentEmailsRawError, staleCompaniesError].some(Boolean)) {
+    return fail("Couldn't load sales priorities. Try again.", "DATABASE_ERROR");
+  }
 
   // Batch-resolve company names for rows that only carry a company_id
   // (promises, coaching, interactions, emails, stale-relationship
@@ -407,6 +411,7 @@ export async function getCommandCenterData(): Promise<ActionResult<CommandCenter
       text: p.text,
       companyName: p.company_id ? (nameById.get(p.company_id) ?? null) : null,
       direction: p.direction,
+      dueDate: p.due_date,
     })),
     newestResearch: (recentlyResearched ?? []).map((c) => ({
       companyId: c.id,
@@ -422,7 +427,7 @@ export async function getCommandCenterData(): Promise<ActionResult<CommandCenter
     relationshipAlerts: (staleCompanies ?? []).map((c) => ({
       companyId: c.id,
       companyName: c.name,
-      daysSinceLastContact: Math.floor((Date.now() - new Date(c.updated_at).getTime()) / 86_400_000),
+      daysSinceLastUpdate: Math.floor((Date.now() - new Date(c.updated_at).getTime()) / 86_400_000),
     })),
     recentlyProcessedCalls: (recentInteractions ?? []).map((i) => ({
       interactionId: i.id,
@@ -493,27 +498,16 @@ export async function getPipelineSummary(): Promise<ActionResult<PipelineSummary
   }
   const { supabase, user } = auth;
 
-  const { data, error } = await supabase
-    .from("companies")
-    .select("lead_stage")
-    .eq("user_id", user.id)
-    .eq("is_active", true);
-
-  if (error) {
+  const stages = ["raw", "researched", "contacted", "engaged", "qualified",
+    "proposal_sent", "negotiating", "won", "lost", "churned", "inactive"] as const;
+  // Exact per-stage counts even when the workspace exceeds PostgREST's row cap.
+  const results = await Promise.all(stages.map(async stage => {
+    const { count, error } = await supabase.from("companies").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).eq("is_active", true).eq("lead_stage", stage);
+    return { stage, count, error };
+  }));
+  if (results.some(r => r.error || r.count === null)) {
     return fail("Couldn't load pipeline summary. Try again.", "DATABASE_ERROR");
   }
-
-  const counts = new Map<string, number>();
-  for (const c of data ?? []) {
-    counts.set(c.lead_stage, (counts.get(c.lead_stage) ?? 0) + 1);
-  }
-
-  const STAGE_ORDER = [
-    "raw", "researched", "contacted", "engaged", "qualified",
-    "proposal_sent", "negotiating", "won", "lost", "churned", "inactive",
-  ];
-
-  return ok(
-    STAGE_ORDER.filter((s) => counts.has(s)).map((stage) => ({ stage, count: counts.get(stage)! }))
-  );
+  return ok(results.flatMap(r => r.count ? [{ stage: r.stage, count: r.count }] : []));
 }

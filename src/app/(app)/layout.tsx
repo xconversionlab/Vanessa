@@ -1,13 +1,17 @@
-import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { redirect } from "next/navigation";
+import { isPrivateOwnerMode } from "@/lib/auth/mode";
+import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { CommandPalette } from "@/components/search/command-palette";
 
+export const dynamic = "force-dynamic";
+
 /**
- * Shell for every CRM route. Verifies the server-side single-owner
- * Supabase session so RLS (`auth.uid() = user_id`) stays enforced on every
- * query while opening directly to the workspace without a login screen.
+ * Shell for every CRM route. Verifies the server-side Supabase session before rendering any CRM data.
+ * Individual-account mode requires real sign-in; protected private mode
+ * preserves the previous direct-to-dashboard experience.
  */
 export default async function AppLayout({
   children,
@@ -16,7 +20,9 @@ export default async function AppLayout({
 }) {
   const auth = await requireAuthenticatedUser();
 
+  const privateMode = isPrivateOwnerMode();
   if (!auth) {
+    if (!privateMode) redirect("/login");
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
         <div className="w-full max-w-md rounded-[12px] border border-border bg-surface p-6 text-center shadow-lg">
@@ -36,11 +42,11 @@ export default async function AppLayout({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-[100dvh] overflow-hidden bg-background">
       <AppSidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <AppHeader />
-        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <AppHeader name={getWorkspaceOwnerName(auth.user)} privateMode={privateMode} />
+        <main className="min-w-0 flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
       </div>
       <MobileNav />
       <CommandPalette />

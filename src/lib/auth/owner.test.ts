@@ -22,7 +22,7 @@ describe("single-user workspace owner resolution", () => {
     vi.clearAllMocks();
   });
 
-  it("returns the existing primary Supabase user without creating a duplicate", async () => {
+  it("returns the designated legacy owner without accidentally selecting a commercial account", async () => {
     const listUsers = vi.fn().mockResolvedValue({
       data: {
         users: [
@@ -34,7 +34,7 @@ describe("single-user workspace owner resolution", () => {
           },
           {
             id: "user-primary",
-            email: "friend@example.com",
+            email: DEFAULT_OWNER_EMAIL,
             created_at: "2026-06-01T00:00:00Z",
             user_metadata: { full_name: "Friend" },
           },
@@ -48,7 +48,7 @@ describe("single-user workspace owner resolution", () => {
     expect(result).toEqual({
       owner: {
         id: "user-primary",
-        email: "friend@example.com",
+        email: DEFAULT_OWNER_EMAIL,
         fullName: "Friend",
       },
     });
@@ -121,7 +121,7 @@ describe("single-user workspace owner resolution", () => {
         users: [
           {
             id: "owner-1",
-            email: "friend@example.com",
+            email: DEFAULT_OWNER_EMAIL,
             created_at: "2026-06-01T00:00:00Z",
             user_metadata: {},
           },
@@ -145,7 +145,7 @@ describe("single-user workspace owner resolution", () => {
 
     expect(result).toEqual({
       ok: true,
-      owner: { id: "owner-1", email: "friend@example.com", fullName: null },
+      owner: { id: "owner-1", email: DEFAULT_OWNER_EMAIL, fullName: null },
     });
     expect(verifyOtp).toHaveBeenCalledWith({
       token_hash: "hashed-magic-token",

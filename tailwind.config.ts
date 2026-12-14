@@ -1,30 +1,30 @@
 import type { Config } from "tailwindcss";
 
-// Design tokens per Master Specification Section 13.1.
-// This is the ONLY palette/type source for Vanessa — no per-module overrides (Section 17.1).
+// V2-inspired editorial palette. Existing semantic tokens stay intact.
 const config: Config = {
   darkMode: ["class"],
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        background: "#0A0A0F",
-        surface: "#13131A",
-        "surface-elevated": "#1C1C26",
-        border: "#2A2A3A",
-        "text-primary": "#EEEEF0",
-        "text-secondary": "#8888A0",
-        "accent-primary": "#6366F1",
-        "accent-secondary": "#22D3EE",
-        fact: "#34D399",
-        ai: "#A78BFA",
-        danger: "#EF4444",
-        warning: "#F59E0B",
-        success: "#10B981",
+        background: "#F6F3EE",
+        surface: "#FFFCF8",
+        "surface-elevated": "#EEE9E2",
+        border: "#DDD6CB",
+        "text-primary": "#231C36",
+        "text-secondary": "#61596F",
+        "accent-primary": "#5B2CF4",
+        "accent-secondary": "#126D84",
+        fact: "#157253",
+        ai: "#6940B7",
+        danger: "#B52943",
+        warning: "#945515",
+        success: "#147653",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "monospace"],
+        serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
       },
       borderRadius: {
         DEFAULT: "8px",
